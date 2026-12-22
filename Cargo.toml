@@ -1,6 +1,6 @@
 [package]
 name = "ae-mcp"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Open-source native Rust Model Context Protocol server and live bridge for Adobe After Effects"
 license = "MIT"
@@ -21,6 +21,7 @@ dirs = "6"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+symphonia = { version = "0.5", default-features = false, features = ["aac", "flac", "isomp4", "mp3", "ogg", "pcm", "wav"] }
 thiserror = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "io-util", "net", "time", "sync", "process", "fs"] }
 uuid = { version = "1", features = ["v4"] }

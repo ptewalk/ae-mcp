@@ -51,7 +51,18 @@ async fn mcp_stdio_and_cep_bridge_roundtrip() {
     assert_eq!(init["result"]["protocolVersion"], "2025-03-26");
 
     let list = rpc(2, "tools/list", json!({}));
-    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 14);
+    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 17);
+
+    let catalog = rpc(
+        6,
+        "tools/call",
+        json!({"name": "ae_catalog", "arguments": {"category": "motion"}}),
+    );
+    assert_eq!(catalog["result"]["isError"], false);
+    let cat_json: Value =
+        serde_json::from_str(catalog["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert!(cat_json["totalOperations"].as_u64().unwrap() >= 210);
+    assert_eq!(cat_json["matched"].as_u64().unwrap(), 8);
 
     let eval_blocked = rpc(
         3,

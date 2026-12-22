@@ -205,6 +205,6 @@ mod tests {
         let tools = handle_rpc_method(json!(2), "tools/list", json!({}), &bridge).await;
         assert!(tools.error.is_none());
         let arr = tools.result.unwrap()["tools"].as_array().unwrap().len();
-        assert_eq!(arr, 14);
+        assert_eq!(arr, 17);
     }
 }

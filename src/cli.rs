@@ -63,6 +63,15 @@ pub enum Commands {
         write: bool,
     },
     Versions,
+    Analyze {
+        path: PathBuf,
+        #[arg(long, default_value_t = 0.55)]
+        sensitivity: f64,
+        #[arg(long, default_value_t = 0.20)]
+        min_gap: f64,
+        #[arg(long)]
+        max_duration: Option<f64>,
+    },
     Doctor {
         #[arg(long, env = "AE_MCP_VERSION")]
         ae_version: Option<u16>,

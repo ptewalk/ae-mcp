@@ -1,4 +1,4 @@
-use crate::bridge::payload::ENGINE_JSX;
+use crate::bridge::payload::combined_engine_jsx;
 use crate::error::{AeMcpError, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -178,7 +178,7 @@ impl BridgeHub {
             "id": job.id,
             "kind": job.kind,
             "payload": job.payload,
-            "bootstrap": if needs_bootstrap { Value::String(ENGINE_JSX.to_string()) } else { Value::Null }
+            "bootstrap": if needs_bootstrap { Value::String(combined_engine_jsx()) } else { Value::Null }
         }))
     }
 }

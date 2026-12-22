@@ -18,6 +18,8 @@ pub enum AeMcpError {
     EvalDisabled,
     #[error("Image processing error: {0}")]
     Image(String),
+    #[error("Audio analysis error: {0}")]
+    Audio(String),
     #[error("System configuration error: {0}")]
     Config(String),
 }

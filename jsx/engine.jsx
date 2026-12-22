@@ -2370,9 +2370,29 @@
   }
 
   globalObj.__AEMCP__ = {
-    version: "0.1.0",
+    version: "0.2.0",
     handle: handleRequest,
     stringify: jsonStringify,
-    parse: jsonParse
+    parse: jsonParse,
+    register: function (name, fn) {
+      HANDLERS[name] = fn;
+    },
+    util: {
+      isArr: isArr,
+      findItem: findItem,
+      findComp: findComp,
+      findLayer: findLayer,
+      findChildProp: findChildProp,
+      resolveProperty: resolveProperty,
+      adaptValueForProperty: adaptValueForProperty,
+      setPropValue: setPropValue,
+      applyEasing: applyEasing,
+      applyLayerProps: applyLayerProps,
+      safeVal: safeVal,
+      ensureParentFolder: ensureParentFolder,
+      getShapeTargetGroup: getShapeTargetGroup,
+      serializeLayer: serializeLayer,
+      JUST_MAP: JUST_MAP
+    }
   };
 })($.global);

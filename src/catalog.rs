@@ -149,6 +149,114 @@ const OPERATIONS: &[OperationSpec] = &[
 
     OperationSpec { operation: "motion.apply_beat_shake", category: "motion", summary: "Create beat-synced camera punch, lens warp, radial blur, and exposure rig", args: "{ comp, beats: number[], drops?: number[], name?, shakeAmp?, scaleBoost?, fovPeak?, blurPeak?, exposurePeak? }" },
     OperationSpec { operation: "motion.apply_glow_card", category: "motion", summary: "Wrap footage/comp item in rounded-matte neon glow & racing laser card precomp", args: "{ source: string|number, name?, width?, height?, padding?, roundness?, fps?, duration?, accentColor?, hotColor?, laserSpeed? }" },
+    OperationSpec { operation: "motion.apply_transition_whip", category: "motion", summary: "Add whip cut-zoom and reverse optics distortion synced to cut timestamps", args: "{ comp, cuts: number[], name?, fovPeak?, blurPeak?, sharpness? }" },
+    OperationSpec { operation: "motion.apply_flash_hits", category: "motion", summary: "Create additive exposure/color flash layer synced to drop timestamps", args: "{ comp, hits: number[], name?, color?: [r,g,b], peakOpacity?, decaySec? }" },
+    OperationSpec { operation: "motion.apply_text_reveal", category: "motion", summary: "Animate kinetic slide, pop easing, opacity, and reveal blur on text layer", args: "{ comp, layer, startTime?, duration?, slideY?, blur?: bool, blurAmount? }" },
+    OperationSpec { operation: "motion.apply_color_grade", category: "motion", summary: "Add cinema finish adjustment layer with selective bloom, vignette, and subtle grain", args: "{ comp, name?, bloom?: bool, bloomThreshold?, bloomRadius?, bloomIntensity?, vignette?: bool, vignetteAmount?, grain?: bool, grainAmount? }" },
+    OperationSpec { operation: "motion.apply_camera_shake", category: "motion", summary: "Apply smooth procedural wiggle shake to camera or null rig", args: "{ comp, layer, frequency?, amplitude?, rotationAmp? }" },
+    OperationSpec { operation: "motion.apply_subtitles", category: "motion", summary: "Generate styled, pop-animated caption layers from timestamped cues", args: "{ comp, cues: { start: number, end: number, text: string }[], font?, fontSize?, fillColor?, strokeColor?, strokeWidth?, y?, popIn?: bool, dropShadow?: bool }" },
+
+    OperationSpec { operation: "font.list", category: "font", summary: "List installed system and Adobe fonts with optional search filter", args: "{ query?: string, limit?: number }" },
+    OperationSpec { operation: "font.list_missing", category: "font", summary: "List missing or substituted fonts in active project", args: "{}" },
+    OperationSpec { operation: "font.list_used", category: "font", summary: "List PostScript font names used across all text layers", args: "{}" },
+    OperationSpec { operation: "font.info", category: "font", summary: "Inspect font metadata by PostScript name", args: "{ postScriptName: string }" },
+    OperationSpec { operation: "font.check_glyphs", category: "font", summary: "Check whether a font supports all glyphs in sample text", args: "{ postScriptName: string, text: string }" },
+    OperationSpec { operation: "font.list_duplicates", category: "font", summary: "Find duplicate PostScript font entries", args: "{}" },
+    OperationSpec { operation: "font.get_lists", category: "font", summary: "Get favorite and recently used font families", args: "{}" },
+    OperationSpec { operation: "font.set_favorites", category: "font", summary: "Set favorite font family list", args: "{ families: string[] }" },
+    OperationSpec { operation: "font.set_substitution", category: "font", summary: "Toggle automatic missing font substitution", args: "{ enabled: bool }" },
+    OperationSpec { operation: "font.get_default_for_script", category: "font", summary: "Get default font for a writing script", args: "{ script?: string }" },
+    OperationSpec { operation: "font.set_default_for_script", category: "font", summary: "Set default font for a writing script", args: "{ script: string, postScriptName: string }" },
+
+    OperationSpec { operation: "egp.set_name", category: "egp", summary: "Set Essential Graphics Motion Graphics Template name", args: "{ comp, name: string }" },
+    OperationSpec { operation: "egp.add_property", category: "egp", summary: "Expose layer property as Essential Graphics controller", args: "{ comp, layer, property: string|string[], controllerName?: string }" },
+    OperationSpec { operation: "egp.list_controllers", category: "egp", summary: "List Essential Graphics controllers in composition", args: "{ comp? }" },
+    OperationSpec { operation: "egp.export_mogrt", category: "egp", summary: "Export composition as Premiere-ready .mogrt template", args: "{ comp, path: string, overwrite?: bool }" },
+    OperationSpec { operation: "egp.set_alternate_source", category: "egp", summary: "Set alternate media source on EGP property", args: "{ comp, layer, property, source: string|number }" },
+    OperationSpec { operation: "egp.add_layer", category: "egp", summary: "Expose layer opacity toggle in Essential Graphics", args: "{ comp, layer, controllerName?: string }" },
+    OperationSpec { operation: "egp.open_in_panel", category: "egp", summary: "Open composition in Essential Graphics panel", args: "{ comp }" },
+
+    OperationSpec { operation: "command.execute", category: "command", summary: "Execute After Effects menu command by numeric ID", args: "{ commandId: number }" },
+    OperationSpec { operation: "command.find", category: "command", summary: "Resolve numeric menu command ID by name", args: "{ name: string }" },
+    OperationSpec { operation: "command.execute_by_name", category: "command", summary: "Find and execute After Effects menu command by name", args: "{ name: string }" },
+    OperationSpec { operation: "command.list", category: "command", summary: "List common resolved After Effects menu command IDs", args: "{}" },
+
+    OperationSpec { operation: "pref.get", category: "pref", summary: "Read After Effects preference entry", args: "{ section: string, key: string }" },
+    OperationSpec { operation: "pref.set", category: "pref", summary: "Write and persist After Effects preference entry", args: "{ section: string, key: string, value: string|number|bool }" },
+    OperationSpec { operation: "pref.delete", category: "pref", summary: "Delete After Effects preference entry", args: "{ section: string, key: string }" },
+    OperationSpec { operation: "pref.get_setting", category: "pref", summary: "Read script setting key", args: "{ section: string, key: string }" },
+    OperationSpec { operation: "pref.set_setting", category: "pref", summary: "Save script setting key", args: "{ section: string, key: string, value: string }" },
+
+    OperationSpec { operation: "viewer.get_state", category: "viewer", summary: "Inspect active viewer zoom, exposure, guides, and rulers", args: "{}" },
+    OperationSpec { operation: "viewer.set_options", category: "viewer", summary: "Configure viewer zoom, exposure, guides, rulers, or fast preview", args: "{ zoom?, exposure?, checkerboards?: bool, guidesVisibility?: bool, rulers?: bool, fastPreview? }" },
+    OperationSpec { operation: "viewer.set_resolution", category: "viewer", summary: "Set composition preview downsample factor ([1,1]=Full, [2,2]=Half)", args: "{ comp?, factor: number|[x,y] }" },
+
+    OperationSpec { operation: "camera.set_props", category: "camera", summary: "Configure 3D camera zoom, depth of field, focus distance, aperture, blur", args: "{ comp, layer, zoom?, depthOfField?, focusDistance?, aperture?, blurLevel? }" },
+    OperationSpec { operation: "camera.create_orbit_rig", category: "camera", summary: "Create 3D null-parented camera orbit rig with optional depth of field", args: "{ comp, nullName?, cameraName?, distance?, zoom?, depthOfField?: bool, aperture? }" },
+    OperationSpec { operation: "camera.animate_orbit", category: "camera", summary: "Animate smooth eased 3D orbit on camera rig null", args: "{ comp, layer, startTime?, endTime?, yRotation?: [a,b], xRotation?: [a,b], zOffset?: [a,b], ease? }" },
+
+    OperationSpec { operation: "light.set_props", category: "light", summary: "Configure 3D light intensity, color, cone, and shadow parameters", args: "{ comp, layer, intensity?, color?, coneAngle?, coneFeather?, castsShadows?, shadowDarkness?, shadowDiffusion? }" },
+    OperationSpec { operation: "light.create_three_point_rig", category: "light", summary: "Create studio key, fill, and rim 3D lighting rig", args: "{ comp, keyIntensity?, keyColor?, fillIntensity?, fillColor?, rimIntensity?, rimColor? }" },
+
+    OperationSpec { operation: "layer.create_adjustment", category: "layer", summary: "Add full-frame adjustment layer", args: "{ comp, name?, duration?, props? }" },
+    OperationSpec { operation: "layer.create_guide", category: "layer", summary: "Add non-rendering guide layer", args: "{ comp, name?, color?, width?, height?, props? }" },
+    OperationSpec { operation: "layer.copy_to_comp", category: "layer", summary: "Copy layer into another composition", args: "{ comp, layer, targetComp }" },
+    OperationSpec { operation: "layer.convert_point", category: "layer", summary: "Convert coordinates between layer space and composition space", args: "{ comp, layer, point: [x,y], mode?: toComp|fromComp }" },
+    OperationSpec { operation: "layer.calculate_transform", category: "layer", summary: "Evaluate animated transform and source bounds at timestamp", args: "{ comp, layer, time? }" },
+    OperationSpec { operation: "layer.set_time_remap", category: "layer", summary: "Enable time remapping and optionally set speed-ramp keyframes", args: "{ comp, layer, enabled?: bool, times?: number[], values?: number[] }" },
+    OperationSpec { operation: "layer.set_quality", category: "layer", summary: "Set layer render quality (best, draft, wireframe)", args: "{ comp, layer, quality: best|draft|wireframe }" },
+    OperationSpec { operation: "layer.set_frame_blending", category: "layer", summary: "Set frame blending mode (none, frame_mix, pixel_motion)", args: "{ comp, layer, mode: none|frame_mix|pixel_motion }" },
+    OperationSpec { operation: "layer.set_label", category: "layer", summary: "Set timeline color label index (0-16)", args: "{ comp, layer, label: number }" },
+    OperationSpec { operation: "layer.center_anchor", category: "layer", summary: "Center anchor point on layer content bounds while preserving visual position", args: "{ comp, layer, time?, preservePosition?: bool }" },
+    OperationSpec { operation: "layer.fit_to_comp", category: "layer", summary: "Scale and center layer to fit comp (cover, contain, width, height, stretch)", args: "{ comp, layer, mode?: cover|contain|width|height|stretch, center?: bool }" },
+    OperationSpec { operation: "layer.sequence_layers", category: "layer", summary: "Sequence multiple layers sequentially with optional overlap", args: "{ comp, layers: (string|number)[], startTime?, overlap? }" },
+    OperationSpec { operation: "layer.set_audio_levels", category: "layer", summary: "Set static or keyframed audio dB levels", args: "{ comp, layer, db?: number, times?: number[], values?: (number|[l,r])[] }" },
+    OperationSpec { operation: "layer.fade_opacity", category: "layer", summary: "Add clean fade-in and fade-out opacity keyframes at layer bounds", args: "{ comp, layer, fadeIn?, fadeOut?, peak? }" },
+
+    OperationSpec { operation: "keyframe.copy", category: "keyframe", summary: "Copy keyframes from one layer/property to another with optional time offset", args: "{ comp, sourceLayer, targetLayer, property, targetProperty?, timeOffset?, clear?: bool }" },
+    OperationSpec { operation: "keyframe.set_roving", category: "keyframe", summary: "Toggle roving across time on spatial keyframe", args: "{ comp, layer, property, keyIndex?, time?, roving?: bool }" },
+    OperationSpec { operation: "keyframe.set_value", category: "keyframe", summary: "Update existing keyframe value in place", args: "{ comp, layer, property, keyIndex?, time?, value: any }" },
+    OperationSpec { operation: "keyframe.set_label", category: "keyframe", summary: "Assign color label to keyframe", args: "{ comp, layer, property, keyIndex?, time?, label: number }" },
+    OperationSpec { operation: "keyframe.set_selected", category: "keyframe", summary: "Select or deselect keyframe", args: "{ comp, layer, property, keyIndex?, time?, selected?: bool }" },
+    OperationSpec { operation: "keyframe.reverse", category: "keyframe", summary: "Time-reverse all keyframes on property", args: "{ comp, layer, property }" },
+
+    OperationSpec { operation: "property.add", category: "property", summary: "Add indexed property into property group by matchName", args: "{ comp, layer, group: string|string[], matchName: string, name? }" },
+    OperationSpec { operation: "property.remove", category: "property", summary: "Remove property from group", args: "{ comp, layer, property: string|string[] }" },
+    OperationSpec { operation: "property.move", category: "property", summary: "Reorder property inside its parent group", args: "{ comp, layer, property: string|string[], toIndex: number }" },
+    OperationSpec { operation: "property.select", category: "property", summary: "Select or deselect property in timeline", args: "{ comp, layer, property: string|string[], selected?: bool }" },
+
+    OperationSpec { operation: "effect.set_enabled", category: "effect", summary: "Enable or bypass effect on layer", args: "{ comp, layer, effect: string|number, enabled: bool }" },
+    OperationSpec { operation: "effect.get_dropdown_items", category: "effect", summary: "Read Dropdown Menu Control value", args: "{ comp, layer, effect, property? }" },
+    OperationSpec { operation: "effect.set_dropdown_items", category: "effect", summary: "Set Dropdown Menu Control options list", args: "{ comp, layer, effect, property?, items: string[] }" },
+
+    OperationSpec { operation: "shape.add_pucker_bloat", category: "shape", summary: "Add Pucker & Bloat vector filter", args: "{ comp, layer, groupIndex?, groupName?, amount?: number }" },
+    OperationSpec { operation: "shape.add_twist", category: "shape", summary: "Add Twist vector filter", args: "{ comp, layer, groupIndex?, groupName?, angle?: number, center?: [x,y] }" },
+    OperationSpec { operation: "shape.add_zigzag", category: "shape", summary: "Add Zig Zag vector filter", args: "{ comp, layer, groupIndex?, groupName?, size?, ridges?, points? }" },
+    OperationSpec { operation: "shape.add_wiggle_transform", category: "shape", summary: "Add Wiggle Transform vector operator", args: "{ comp, layer, groupIndex?, groupName?, wigglesPerSecond?, correlation? }" },
+    OperationSpec { operation: "shape.set_transform", category: "shape", summary: "Set vector group transform (position, scale, rotation, skew, opacity)", args: "{ comp, layer, groupIndex?, groupName?, anchorPoint?, position?, scale?, rotation?, opacity?, skew? }" },
+
+    OperationSpec { operation: "text.set_box", category: "text", summary: "Resize or reposition paragraph text box", args: "{ comp, layer, size?: [w,h], pos?: [x,y] }" },
+    OperationSpec { operation: "text.set_variable_font", category: "text", summary: "Apply variable font and design axes values", args: "{ comp, layer, font?, designAxesData?: number[] }" },
+    OperationSpec { operation: "text.add_font_axis", category: "text", summary: "Add font axis text animator property", args: "{ comp, layer, name?, axisMatchName? }" },
+    OperationSpec { operation: "text.paste_range", category: "text", summary: "Replace text within character index range", args: "{ comp, layer, start: number, end: number, text: string }" },
+    OperationSpec { operation: "text.reset_style", category: "text", summary: "Reset character and paragraph styling on text layer", args: "{ comp, layer }" },
+
+    OperationSpec { operation: "project.import_placeholder", category: "project", summary: "Create placeholder footage item in project", args: "{ name?, width?, height?, fps?, duration? }" },
+    OperationSpec { operation: "project.auto_fix_expressions", category: "project", summary: "Update expression references across project after renames", args: "{ oldText: string, newText: string }" },
+    OperationSpec { operation: "project.clear", category: "project", summary: "Discard active project and start fresh", args: "{}" },
+    OperationSpec { operation: "project.get_xmp", category: "project", summary: "Read raw project XMP metadata packet", args: "{}" },
+    OperationSpec { operation: "project.set_xmp", category: "project", summary: "Write raw project XMP metadata packet", args: "{ xmp: string }" },
+    OperationSpec { operation: "project.set_default_import_folder", category: "project", summary: "Ensure default media import folder exists", args: "{ path: string }" },
+    OperationSpec { operation: "project.set_memory_limits", category: "project", summary: "Configure AE image cache and maximum memory percentage", args: "{ imageCachePercentage?, maximumMemoryPercentage? }" },
+    OperationSpec { operation: "project.set_multi_frame_rendering", category: "project", summary: "Toggle Multi-Frame Rendering preference", args: "{ enabled?: bool }" },
+    OperationSpec { operation: "project.replace_font", category: "project", summary: "Replace PostScript font across all text layers in project", args: "{ fromFont: string, toFont: string }" },
+
+    OperationSpec { operation: "render.get_settings", category: "render", summary: "Read render settings and output module settings for queue item", args: "{ index?: number }" },
+    OperationSpec { operation: "render.set_settings", category: "render", summary: "Apply key-value render settings on queue item", args: "{ index?: number, settings: object }" },
+    OperationSpec { operation: "render.set_om_settings", category: "render", summary: "Apply key-value output module settings on queue item", args: "{ index?: number, moduleIndex?: number, settings: object }" },
+    OperationSpec { operation: "render.duplicate_item", category: "render", summary: "Duplicate Render Queue item", args: "{ index?: number }" },
+    OperationSpec { operation: "render.queue_in_ame", category: "render", summary: "Send Render Queue items to Adobe Media Encoder", args: "{ renderImmediately?: bool }" },
+    OperationSpec { operation: "render.save_template", category: "render", summary: "Save render settings or output module as reusable template", args: "{ index?: number, type?: render|outputModule, name: string }" },
 ];
 
 pub fn query_catalog(query: Option<&str>, category: Option<&str>) -> Vec<OperationSpec> {
@@ -184,9 +292,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_contains_over_100_operations() {
-        assert!(operation_count() >= 100);
+    fn catalog_contains_over_210_operations() {
+        assert!(operation_count() >= 210);
         assert!(!query_catalog(Some("glow_card"), None).is_empty());
-        assert!(!query_catalog(None, Some("keyframe")).is_empty());
+        assert!(!query_catalog(Some("subtitles"), None).is_empty());
+        assert!(!query_catalog(None, Some("font")).is_empty());
+        assert!(!query_catalog(None, Some("egp")).is_empty());
+        assert!(!query_catalog(None, Some("camera")).is_empty());
     }
 }

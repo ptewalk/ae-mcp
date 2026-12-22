@@ -1,3 +1,4 @@
+mod audio;
 mod bridge;
 mod catalog;
 mod cli;
@@ -6,6 +7,7 @@ mod imaging;
 mod installer;
 mod mcp;
 
+use crate::audio::{analyze_audio_file, AudioAnalyzeOptions};
 use crate::bridge::discovery::{cep_extensions_dir, discover_installations};
 use crate::bridge::{AeBridge, BridgeTarget, TransportPreference};
 use crate::cli::{Cli, Commands};
@@ -97,6 +99,24 @@ async fn run() -> error::Result<()> {
         Commands::Versions => {
             let installs = discover_installations().await;
             println!("{}", serde_json::to_string_pretty(&installs)?);
+        }
+        Commands::Analyze {
+            path,
+            sensitivity,
+            min_gap,
+            max_duration,
+        } => {
+            let analysis = analyze_audio_file(
+                &path,
+                AudioAnalyzeOptions {
+                    sensitivity: Some(sensitivity),
+                    min_gap_sec: Some(min_gap),
+                    max_duration_sec: max_duration,
+                    bpm_min: None,
+                    bpm_max: None,
+                },
+            )?;
+            println!("{}", serde_json::to_string_pretty(&analysis)?);
         }
         Commands::Doctor {
             ae_version,

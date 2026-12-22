@@ -1,9 +1,11 @@
+use crate::audio::{analyze_audio_file, AudioAnalyzeOptions};
 use crate::bridge::{AeBridge, TransportPreference};
 use crate::catalog::{operation_count, query_catalog};
 use crate::error::{AeMcpError, Result};
 use crate::imaging::{convert_png_to_jpeg, stitch_contact_sheet};
 use base64::Engine;
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
@@ -34,12 +36,12 @@ pub fn list_tools() -> Vec<Value> {
         }),
         json!({
             "name": "ae_catalog",
-            "description": "Search all structured After Effects operations supported by ae_do and ae_batch with their argument schemas.",
+            "description": "Search all 215+ structured After Effects operations supported by ae_do and ae_batch with their argument schemas.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "query": { "type": "string", "description": "Optional substring filter across operation name, summary, and category." },
-                    "category": { "type": "string", "description": "Optional category filter (project, item, footage, comp, layer, transform, property, keyframe, expression, effect, shape, text, mask, marker, timeline, render, motion)." }
+                    "category": { "type": "string", "description": "Optional category filter (project, item, footage, comp, layer, transform, property, keyframe, expression, effect, shape, text, mask, marker, timeline, render, motion, font, egp, command, pref, viewer, camera, light)." }
                 }
             }
         }),
@@ -114,6 +116,45 @@ pub fn list_tools() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "path": { "type": "string", "description": "Optional target .aep file path." }
+                }
+            }
+        }),
+        json!({
+            "name": "ae_open_project",
+            "description": "Open an After Effects .aep project file on disk and return the loaded project snapshot.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["path"],
+                "properties": {
+                    "path": { "type": "string", "description": "Absolute path to the .aep project file." }
+                }
+            }
+        }),
+        json!({
+            "name": "ae_analyze_audio",
+            "description": "Native pure-Rust DSP analyzer for WAV, MP3, FLAC, OGG, and M4A tracks. Extracts exact BPM, sub-bass kick/808 slam timestamps, major drop timestamps, phase-locked beat grid, peak/RMS dBFS, and energy curve without external Python or FFmpeg.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["path"],
+                "properties": {
+                    "path": { "type": "string", "description": "Path to audio file (WAV, MP3, FLAC, OGG, M4A/MP4)." },
+                    "sensitivity": { "type": "number", "description": "Kick onset sensitivity 0.05-0.95 (default 0.55)." },
+                    "minGapSec": { "type": "number", "description": "Minimum spacing in seconds between detected kicks (default 0.20)." },
+                    "maxDurationSec": { "type": "number", "description": "Optional analysis cutoff duration in seconds." },
+                    "bpmMin": { "type": "number", "description": "Minimum BPM search bound (default 72)." },
+                    "bpmMax": { "type": "number", "description": "Maximum BPM search bound (default 186)." }
+                }
+            }
+        }),
+        json!({
+            "name": "ae_diff_comp",
+            "description": "Compare two compositions in the active After Effects project and report settings, added/removed layers, and timing/flag differences.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["compA", "compB"],
+                "properties": {
+                    "compA": { "description": "Baseline composition name or ID." },
+                    "compB": { "description": "Comparison composition name or ID." }
                 }
             }
         }),
@@ -357,6 +398,27 @@ pub async fn call_tool(name: &str, args: Value, bridge: &AeBridge) -> Result<Val
                 .await?;
             Ok(text_result(res.clone(), is_ae_error(&res)))
         }
+        "ae_open_project" => {
+            let path = args
+                .get("path")
+                .and_then(Value::as_str)
+                .ok_or_else(|| AeMcpError::InvalidParams("path is required".to_string()))?;
+            if !Path::new(path).is_file() {
+                return Err(AeMcpError::InvalidParams(format!(
+                    "Project file does not exist: {path}"
+                )));
+            }
+            let res = bridge
+                .execute(
+                    "project.open",
+                    json!({"mode": "single", "operation": "project.open", "args": {"path": path}}),
+                    None,
+                )
+                .await?;
+            Ok(text_result(res.clone(), is_ae_error(&res)))
+        }
+        "ae_analyze_audio" => handle_analyze_audio(args).await,
+        "ae_diff_comp" => handle_diff_comp(args, bridge).await,
         "ae_render_frame" => handle_render_frame(args, bridge).await,
         "ae_render_preview_strip" => handle_render_preview_strip(args, bridge).await,
         "ae_audit_expressions" => {
@@ -656,5 +718,144 @@ async fn handle_render_video(args: Value, bridge: &AeBridge) -> Result<Value> {
             "render": rendered
         }),
         is_ae_error(&rendered),
+    ))
+}
+
+async fn handle_analyze_audio(args: Value) -> Result<Value> {
+    let path_str = args
+        .get("path")
+        .and_then(Value::as_str)
+        .ok_or_else(|| AeMcpError::InvalidParams("path is required".to_string()))?
+        .to_string();
+    let opts = AudioAnalyzeOptions {
+        sensitivity: args.get("sensitivity").and_then(Value::as_f64),
+        min_gap_sec: args.get("minGapSec").and_then(Value::as_f64),
+        max_duration_sec: args.get("maxDurationSec").and_then(Value::as_f64),
+        bpm_min: args.get("bpmMin").and_then(Value::as_f64),
+        bpm_max: args.get("bpmMax").and_then(Value::as_f64),
+    };
+    let analysis =
+        tokio::task::spawn_blocking(move || analyze_audio_file(Path::new(&path_str), opts))
+            .await
+            .map_err(|e| AeMcpError::Audio(format!("Audio analysis task panicked: {e}")))??;
+
+    Ok(text_result(
+        json!({
+            "ok": true,
+            "analysis": analysis
+        }),
+        false,
+    ))
+}
+
+async fn handle_diff_comp(args: Value, bridge: &AeBridge) -> Result<Value> {
+    let comp_a = args
+        .get("compA")
+        .cloned()
+        .ok_or_else(|| AeMcpError::InvalidParams("compA is required".to_string()))?;
+    let comp_b = args
+        .get("compB")
+        .cloned()
+        .ok_or_else(|| AeMcpError::InvalidParams("compB is required".to_string()))?;
+
+    let res = bridge
+        .execute(
+            "comp.diff",
+            json!({
+                "mode": "batch",
+                "operations": [
+                    {"operation": "comp.info", "args": {"comp": comp_a}},
+                    {"operation": "comp.info", "args": {"comp": comp_b}}
+                ],
+                "stopOnError": true
+            }),
+            None,
+        )
+        .await?;
+    if is_ae_error(&res) {
+        return Ok(text_result(res, true));
+    }
+    let results = res["results"].as_array().ok_or_else(|| {
+        AeMcpError::AeExecution("Unexpected batch response during comp diff".to_string())
+    })?;
+    if results.len() < 2 {
+        return Err(AeMcpError::AeExecution(
+            "Failed to inspect both compositions".to_string(),
+        ));
+    }
+    let a = &results[0]["result"];
+    let b = &results[1]["result"];
+
+    let mut setting_diffs = Vec::new();
+    for field in [
+        "width",
+        "height",
+        "fps",
+        "duration",
+        "motionBlur",
+        "shutterAngle",
+        "renderer",
+    ] {
+        if a[field] != b[field] {
+            setting_diffs.push(json!({"field": field, "compA": a[field], "compB": b[field]}));
+        }
+    }
+
+    let empty = Vec::new();
+    let layers_a = a["layers"].as_array().unwrap_or(&empty);
+    let layers_b = b["layers"].as_array().unwrap_or(&empty);
+    let map_a: HashMap<&str, &Value> = layers_a
+        .iter()
+        .filter_map(|l| l["name"].as_str().map(|n| (n, l)))
+        .collect();
+    let map_b: HashMap<&str, &Value> = layers_b
+        .iter()
+        .filter_map(|l| l["name"].as_str().map(|n| (n, l)))
+        .collect();
+
+    let only_in_a: Vec<&str> = map_a
+        .keys()
+        .copied()
+        .filter(|k| !map_b.contains_key(k))
+        .collect();
+    let only_in_b: Vec<&str> = map_b
+        .keys()
+        .copied()
+        .filter(|k| !map_a.contains_key(k))
+        .collect();
+    let mut changed_layers = Vec::new();
+    for (name, la) in &map_a {
+        if let Some(lb) = map_b.get(name) {
+            let mut diffs = Vec::new();
+            for f in [
+                "enabled",
+                "inPoint",
+                "outPoint",
+                "startTime",
+                "threeDLayer",
+                "type",
+                "text",
+            ] {
+                if la[f] != lb[f] {
+                    diffs.push(json!({"field": f, "compA": la[f], "compB": lb[f]}));
+                }
+            }
+            if !diffs.is_empty() {
+                changed_layers.push(json!({"layer": name, "changes": diffs}));
+            }
+        }
+    }
+
+    Ok(text_result(
+        json!({
+            "ok": true,
+            "compA": a["name"],
+            "compB": b["name"],
+            "settingDiffs": setting_diffs,
+            "onlyInA": only_in_a,
+            "onlyInB": only_in_b,
+            "changedLayers": changed_layers
+        }),
+        false,
     ))
 }
