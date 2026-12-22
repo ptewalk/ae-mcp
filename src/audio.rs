@@ -129,10 +129,8 @@ fn decode_mono_f32(path: &Path, max_duration_sec: Option<f64>) -> Result<(Vec<f3
         for frame in samples.chunks_exact(ch_count) {
             let sum: f32 = frame.iter().copied().sum();
             mono.push(sum / ch_count as f32);
-            if let Some(limit) = max_samples {
-                if mono.len() >= limit {
-                    return Ok((mono, sample_rate, channels));
-                }
+            if max_samples.is_some_and(|limit| mono.len() >= limit) {
+                return Ok((mono, sample_rate, channels));
             }
         }
     }
@@ -304,20 +302,16 @@ fn pick_kicks(flux: &[f64], hop_sec: f64, sensitivity: f64, min_gap_sec: f64) ->
         if v < local_mean * local_mult {
             continue;
         }
-        if let Some(prev) = last_idx {
-            if i - prev < min_gap_frames {
-                if let Some(last_ev) = events.last_mut() {
-                    let norm = (v / max_flux).clamp(0.0, 1.0);
-                    if norm > last_ev.strength {
-                        *last_ev = AudioEvent {
-                            time: round3(i as f64 * hop_sec),
-                            strength: round3(norm),
-                        };
-                        last_idx = Some(i);
-                    }
-                }
-                continue;
+        if last_idx.is_some_and(|prev| i - prev < min_gap_frames) {
+            let norm = (v / max_flux).clamp(0.0, 1.0);
+            if let Some(last_ev) = events.last_mut().filter(|e| norm > e.strength) {
+                *last_ev = AudioEvent {
+                    time: round3(i as f64 * hop_sec),
+                    strength: round3(norm),
+                };
+                last_idx = Some(i);
             }
+            continue;
         }
         events.push(AudioEvent {
             time: round3(i as f64 * hop_sec),
@@ -362,10 +356,8 @@ fn detect_drops(full_env: &[f64], bass_env: &[f64], hop_sec: f64) -> Vec<AudioEv
         if s < max_s * 0.42 || s < scores[i - 1] || s < scores[i + 1] {
             continue;
         }
-        if let Some(prev) = last_idx {
-            if i - prev < min_gap {
-                continue;
-            }
+        if last_idx.is_some_and(|prev| i - prev < min_gap) {
+            continue;
         }
         drops.push(AudioEvent {
             time: round3(i as f64 * hop_sec),

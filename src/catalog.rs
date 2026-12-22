@@ -283,7 +283,7 @@ pub fn query_catalog(query: Option<&str>, category: Option<&str>) -> Vec<Operati
         .collect()
 }
 
-pub fn operation_count() -> usize {
+pub const fn operation_count() -> usize {
     OPERATIONS.len()
 }
 

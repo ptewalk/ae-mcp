@@ -28,7 +28,7 @@ async fn main() {
 
 async fn run() -> error::Result<()> {
     let cli = Cli::parse();
-    let cmd = cli.command.unwrap_or(Commands::Serve {
+    let cmd = cli.command.unwrap_or_else(|| Commands::Serve {
         ae_version: std::env::var("AE_MCP_VERSION")
             .ok()
             .and_then(|v| v.parse().ok()),

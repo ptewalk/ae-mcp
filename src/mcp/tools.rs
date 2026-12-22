@@ -455,18 +455,20 @@ async fn wait_for_written_file(path: &Path, timeout: Duration) -> Result<()> {
     let mut last_len: Option<u64> = None;
     let mut stable_ticks: u8 = 0;
     while Instant::now() < deadline {
-        if let Ok(meta) = tokio::fs::metadata(path).await {
-            let len = meta.len();
-            if len > 0 {
-                if last_len == Some(len) {
-                    stable_ticks += 1;
-                    if stable_ticks >= 2 && image::image_dimensions(path).is_ok() {
-                        return Ok(());
-                    }
-                } else {
-                    last_len = Some(len);
-                    stable_ticks = 0;
+        if let Some(len) = tokio::fs::metadata(path)
+            .await
+            .ok()
+            .map(|m| m.len())
+            .filter(|&l| l > 0)
+        {
+            if last_len == Some(len) {
+                stable_ticks += 1;
+                if stable_ticks >= 2 && image::image_dimensions(path).is_ok() {
+                    return Ok(());
                 }
+            } else {
+                last_len = Some(len);
+                stable_ticks = 0;
             }
         }
         tokio::time::sleep(Duration::from_millis(40)).await;

@@ -40,10 +40,8 @@ pub fn install_bridge(target_year: Option<u16>) -> Result<InstallReport> {
     let mut scriptui_installed = Vec::new();
     let mut scriptui_skipped = Vec::new();
     for inst in discover_installations_sync() {
-        if let Some(y) = target_year {
-            if inst.year != y {
-                continue;
-            }
+        if target_year.is_some_and(|y| inst.year != y) {
+            continue;
         }
         let panel_dir = inst.support_dir.join("Scripts").join("ScriptUI Panels");
         let target_file = panel_dir.join("AE_MCP_Bridge.jsx");
@@ -76,14 +74,12 @@ pub fn uninstall_bridge() -> Result<Option<PathBuf>> {
 }
 
 pub fn is_cep_installed() -> bool {
-    cep_extensions_dir()
-        .map(|d| {
-            d.join(CEP_BUNDLE_ID)
-                .join("CSXS")
-                .join("manifest.xml")
-                .is_file()
-        })
-        .unwrap_or(false)
+    cep_extensions_dir().is_some_and(|d| {
+        d.join(CEP_BUNDLE_ID)
+            .join("CSXS")
+            .join("manifest.xml")
+            .is_file()
+    })
 }
 
 pub fn check_cep_debug_mode() -> bool {
@@ -94,12 +90,14 @@ pub fn check_cep_debug_mode() -> bool {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
         for ver in 10..=14 {
             let key_path = format!(r"Software\Adobe\CSXS.{ver}");
-            if let Ok(key) = hkcu.open_subkey(&key_path) {
-                if let Ok(val) = key.get_value::<String, _>("PlayerDebugMode") {
-                    if val == "1" {
-                        return true;
-                    }
-                }
+            let Ok(key) = hkcu.open_subkey(&key_path) else {
+                continue;
+            };
+            let Ok(val) = key.get_value::<String, _>("PlayerDebugMode") else {
+                continue;
+            };
+            if val == "1" {
+                return true;
             }
         }
         false
@@ -107,13 +105,14 @@ pub fn check_cep_debug_mode() -> bool {
     #[cfg(target_os = "macos")]
     {
         for ver in 10..=14 {
-            if let Ok(out) = std::process::Command::new("defaults")
+            let Ok(out) = std::process::Command::new("defaults")
                 .args(["read", &format!("com.adobe.CSXS.{ver}"), "PlayerDebugMode"])
                 .output()
-            {
-                if out.status.success() && String::from_utf8_lossy(&out.stdout).trim() == "1" {
-                    return true;
-                }
+            else {
+                continue;
+            };
+            if out.status.success() && String::from_utf8_lossy(&out.stdout).trim() == "1" {
+                return true;
             }
         }
         false

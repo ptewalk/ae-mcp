@@ -13,9 +13,9 @@ pub enum CliTransport {
 impl From<CliTransport> for TransportPreference {
     fn from(value: CliTransport) -> Self {
         match value {
-            CliTransport::Auto => TransportPreference::Auto,
-            CliTransport::Cep => TransportPreference::Cep,
-            CliTransport::Cli => TransportPreference::Cli,
+            CliTransport::Auto => Self::Auto,
+            CliTransport::Cep => Self::Cep,
+            CliTransport::Cli => Self::Cli,
         }
     }
 }

@@ -5,7 +5,7 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
-fn binary_path() -> &'static str {
+const fn binary_path() -> &'static str {
     env!("CARGO_BIN_EXE_ae-mcp")
 }
 

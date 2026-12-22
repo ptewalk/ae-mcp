@@ -18,37 +18,40 @@ pub fn has_fresh_scriptui_panel(year: Option<u16>) -> bool {
     let Ok(dir) = ipc_dir() else {
         return false;
     };
-    let candidates: Vec<PathBuf> = match year {
-        Some(y) => vec![dir.join(format!("panel_{y}.ready"))],
-        None => std::fs::read_dir(&dir)
-            .ok()
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| {
-                p.file_name()
-                    .and_then(|n| n.to_str())
-                    .map(|n| n.starts_with("panel_") && n.ends_with(".ready"))
-                    .unwrap_or(false)
-            })
-            .collect(),
-    };
+    let candidates: Vec<PathBuf> = year.map_or_else(
+        || {
+            std::fs::read_dir(&dir)
+                .ok()
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| {
+                    p.file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(|n| n.starts_with("panel_") && n.ends_with(".ready"))
+                })
+                .collect()
+        },
+        |y| vec![dir.join(format!("panel_{y}.ready"))],
+    );
     let now_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis())
         .unwrap_or(0);
     for file in candidates {
-        if let Ok(content) = std::fs::read_to_string(&file) {
-            if let Some(ts) = content
-                .split('|')
-                .next()
-                .and_then(|s| s.parse::<u128>().ok())
-            {
-                if now_ms.saturating_sub(ts) < 5_000 {
-                    return true;
-                }
-            }
+        let Ok(content) = std::fs::read_to_string(&file) else {
+            continue;
+        };
+        let Some(ts) = content
+            .split('|')
+            .next()
+            .and_then(|s| s.parse::<u128>().ok())
+        else {
+            continue;
+        };
+        if now_ms.saturating_sub(ts) < 5_000 {
+            return true;
         }
     }
     false
@@ -63,10 +66,7 @@ pub async fn run_via_scriptui_panel(
     let job_id = Uuid::new_v4().to_string();
     let result_path = dir.join(format!("res_{job_id}.json"));
     let script = build_cli_runner_script(payload, &result_path);
-    let job_name = match year {
-        Some(y) => format!("job_{y}.jsx"),
-        None => "job_any.jsx".to_string(),
-    };
+    let job_name = year.map_or_else(|| "job_any.jsx".to_string(), |y| format!("job_{y}.jsx"));
     let tmp_job = dir.join(format!("tmp_{job_id}.jsx"));
     let final_job = dir.join(job_name);
     tokio::fs::write(&tmp_job, script.as_bytes()).await?;

@@ -74,8 +74,7 @@ impl BridgeHub {
         let mut st = self.state.lock().await;
         st.sessions.retain(|_, s| {
             s.last_seen
-                .map(|t| now.duration_since(t) < Duration::from_secs(35))
-                .unwrap_or(false)
+                .is_some_and(|t| now.duration_since(t) < Duration::from_secs(35))
         });
         st.sessions.values().cloned().collect()
     }
@@ -85,10 +84,7 @@ impl BridgeHub {
         if sessions.is_empty() {
             return false;
         }
-        match target_year {
-            Some(y) => sessions.iter().any(|s| s.year == y),
-            None => true,
-        }
+        target_year.is_none_or(|y| sessions.iter().any(|s| s.year == y))
     }
 
     pub async fn invalidate_bootstrap(&self, session_id: &str) {
@@ -165,10 +161,10 @@ impl BridgeHub {
 
     async fn take_job_for(&self, session_id: &str, year: u16) -> Option<Value> {
         let mut st = self.state.lock().await;
-        let idx = st.queue.iter().position(|j| match j.target_year {
-            Some(ty) => ty == year || year == 0,
-            None => true,
-        })?;
+        let idx = st
+            .queue
+            .iter()
+            .position(|j| j.target_year.is_none_or(|ty| ty == year || year == 0))?;
         let job = st.queue.remove(idx)?;
         let needs_bootstrap = !st.bootstrapped.contains(session_id);
         if needs_bootstrap {
@@ -196,20 +192,25 @@ fn parse_query(path: &str) -> HashMap<String, String> {
     map
 }
 
+fn decode_percent_byte(bytes: &[u8], i: usize) -> Option<u8> {
+    if bytes.get(i).copied() != Some(b'%') || i + 2 >= bytes.len() {
+        return None;
+    }
+    let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).ok()?;
+    u8::from_str_radix(hex, 16).ok()
+}
+
 fn percent_decode(input: &str) -> String {
     let bytes = input.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
-                if let Ok(val) = u8::from_str_radix(hex, 16) {
-                    out.push(val);
-                    i += 3;
-                    continue;
-                }
-            }
-        } else if bytes[i] == b'+' {
+        if let Some(val) = decode_percent_byte(bytes, i) {
+            out.push(val);
+            i += 3;
+            continue;
+        }
+        if bytes[i] == b'+' {
             out.push(b' ');
             i += 1;
             continue;
@@ -247,10 +248,11 @@ async fn read_http_request(stream: &mut TcpStream) -> Option<(String, String, Ve
 
     let mut content_len: usize = 0;
     for line in lines {
-        if let Some((k, v)) = line.split_once(':') {
-            if k.trim().eq_ignore_ascii_case("content-length") {
-                content_len = v.trim().parse().unwrap_or(0);
-            }
+        if let Some((_, v)) = line
+            .split_once(':')
+            .filter(|(k, _)| k.trim().eq_ignore_ascii_case("content-length"))
+        {
+            content_len = v.trim().parse().unwrap_or(0);
         }
     }
     let mut body = buf[header_end..].to_vec();

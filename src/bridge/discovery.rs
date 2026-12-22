@@ -101,7 +101,7 @@ async fn running_executable_paths() -> HashSet<String> {
     let mut paths = HashSet::new();
     #[cfg(target_os = "windows")]
     {
-        if let Ok(out) = Command::new("powershell")
+        if let Some(out) = Command::new("powershell")
             .args([
                 "-NoProfile",
                 "-Command",
@@ -109,27 +109,31 @@ async fn running_executable_paths() -> HashSet<String> {
             ])
             .output()
             .await
+            .ok()
+            .filter(|o| o.status.success())
         {
-            if out.status.success() {
-                let text = String::from_utf8_lossy(&out.stdout);
-                for line in text.lines() {
-                    let trimmed = line.trim();
-                    if !trimmed.is_empty() {
-                        paths.insert(trimmed.to_ascii_lowercase());
-                    }
+            let text = String::from_utf8_lossy(&out.stdout);
+            for line in text.lines() {
+                let trimmed = line.trim();
+                if !trimmed.is_empty() {
+                    paths.insert(trimmed.to_ascii_lowercase());
                 }
             }
         }
     }
     #[cfg(target_os = "macos")]
     {
-        if let Ok(out) = Command::new("ps").args(["-axo", "command"]).output().await {
-            if out.status.success() {
-                let text = String::from_utf8_lossy(&out.stdout);
-                for line in text.lines() {
-                    if line.contains("Adobe After Effects") {
-                        paths.insert(line.trim().to_ascii_lowercase());
-                    }
+        if let Some(out) = Command::new("ps")
+            .args(["-axo", "command"])
+            .output()
+            .await
+            .ok()
+            .filter(|o| o.status.success())
+        {
+            let text = String::from_utf8_lossy(&out.stdout);
+            for line in text.lines() {
+                if line.contains("Adobe After Effects") {
+                    paths.insert(line.trim().to_ascii_lowercase());
                 }
             }
         }
@@ -151,39 +155,35 @@ pub async fn resolve_target_installation(
     target_year: Option<u16>,
     explicit_exe: Option<&Path>,
 ) -> Option<AeInstallation> {
-    if let Some(exe) = explicit_exe {
-        if exe.is_file() {
-            let support_dir = exe
-                .parent()
-                .map(Path::to_path_buf)
-                .unwrap_or_else(|| PathBuf::from("."));
-            let label = exe
-                .ancestors()
-                .find_map(|p| {
-                    p.file_name()
-                        .and_then(|n| n.to_str())
-                        .filter(|n| n.starts_with("Adobe After Effects "))
-                        .map(String::from)
-                })
-                .unwrap_or_else(|| "Adobe After Effects".to_string());
-            let year = parse_year_from_dir_name(&label).unwrap_or(target_year.unwrap_or(0));
-            let active = running_executable_paths().await;
-            let exe_lower = exe.to_string_lossy().to_ascii_lowercase();
-            let running = active.contains(&exe_lower);
-            return Some(AeInstallation {
-                year,
-                label,
-                executable: exe.to_path_buf(),
-                support_dir,
-                running,
-            });
-        }
+    if let Some(exe) = explicit_exe.filter(|p| p.is_file()) {
+        let support_dir = exe
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from("."));
+        let label = exe
+            .ancestors()
+            .find_map(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .filter(|n| n.starts_with("Adobe After Effects "))
+                    .map(String::from)
+            })
+            .unwrap_or_else(|| "Adobe After Effects".to_string());
+        let year = parse_year_from_dir_name(&label).unwrap_or_else(|| target_year.unwrap_or(0));
+        let active = running_executable_paths().await;
+        let exe_lower = exe.to_string_lossy().to_ascii_lowercase();
+        let running = active.contains(&exe_lower);
+        return Some(AeInstallation {
+            year,
+            label,
+            executable: exe.to_path_buf(),
+            support_dir,
+            running,
+        });
     }
     let installs = discover_installations().await;
-    if let Some(year) = target_year {
-        if let Some(found) = installs.iter().find(|i| i.year == year) {
-            return Some(found.clone());
-        }
+    if let Some(found) = target_year.and_then(|year| installs.iter().find(|i| i.year == year)) {
+        return Some(found.clone());
     }
     if let Some(running) = installs.iter().find(|i| i.running) {
         return Some(running.clone());
