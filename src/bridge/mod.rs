@@ -205,16 +205,12 @@ impl AeBridge {
             .hub
             .dispatch(kind, payload, target_year, timeout)
             .await?;
-        if first.raw.contains("ENGINE_NOT_LOADED") {
-            if let Some(sid) = first.session_id.as_deref() {
-                self.hub.invalidate_bootstrap(sid).await;
-            }
-            let retry = self
-                .hub
-                .dispatch(kind, payload, target_year, timeout)
-                .await?;
-            return Ok(retry);
+        if !first.raw.contains("ENGINE_NOT_LOADED") {
+            return Ok(first);
         }
-        Ok(first)
+        if let Some(sid) = first.session_id.as_deref() {
+            self.hub.invalidate_bootstrap(sid).await;
+        }
+        self.hub.dispatch(kind, payload, target_year, timeout).await
     }
 }

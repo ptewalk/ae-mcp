@@ -363,26 +363,21 @@ async fn handle_connection(mut stream: TcpStream, hub: BridgeHub) -> std::io::Re
     }
 
     if method == "POST" && route == "/result" {
-        if let Ok(res) = serde_json::from_slice::<CepJobResult>(&body) {
-            let mut st = hub.state.lock().await;
-            if let Some(tx) = st.waiters.remove(&res.id) {
-                let _ = tx.send(res);
-            }
+        let Ok(res) = serde_json::from_slice::<CepJobResult>(&body) else {
             return write_http_response(
                 &mut stream,
-                "200 OK",
+                "400 Bad Request",
                 "application/json",
-                b"{\"ok\":true}",
+                b"{\"ok\":false,\"error\":\"invalid result payload\"}",
             )
             .await;
+        };
+        let mut st = hub.state.lock().await;
+        if let Some(tx) = st.waiters.remove(&res.id) {
+            let _ = tx.send(res);
         }
-        return write_http_response(
-            &mut stream,
-            "400 Bad Request",
-            "application/json",
-            b"{\"ok\":false,\"error\":\"invalid result payload\"}",
-        )
-        .await;
+        return write_http_response(&mut stream, "200 OK", "application/json", b"{\"ok\":true}")
+            .await;
     }
 
     write_http_response(

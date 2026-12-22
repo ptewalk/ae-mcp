@@ -13,11 +13,7 @@ pub struct AeInstallation {
 }
 
 fn parse_year_from_dir_name(name: &str) -> Option<u16> {
-    let prefix = "Adobe After Effects ";
-    if !name.starts_with(prefix) {
-        return None;
-    }
-    let rest = name[prefix.len()..].trim();
+    let rest = name.strip_prefix("Adobe After Effects ")?.trim();
     let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
     if digits.len() == 4 {
         digits.parse::<u16>().ok()

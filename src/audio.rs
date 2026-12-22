@@ -7,7 +7,7 @@ use symphonia::core::audio::SampleBuffer;
 use symphonia::core::codecs::DecoderOptions;
 use symphonia::core::errors::Error as SymphoniaError;
 use symphonia::core::formats::FormatOptions;
-use symphonia::core::io::MediaSourceStream;
+use symphonia::core::io::{MediaSourceStream, MediaSourceStreamOptions};
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 
@@ -67,7 +67,7 @@ fn round3(v: f64) -> f64 {
 
 fn decode_mono_f32(path: &Path, max_duration_sec: Option<f64>) -> Result<(Vec<f32>, u32, usize)> {
     let file = File::open(path)?;
-    let mss = MediaSourceStream::new(Box::new(file), Default::default());
+    let mss = MediaSourceStream::new(Box::new(file), MediaSourceStreamOptions::default());
     let mut hint = Hint::new();
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
         hint.with_extension(ext);
@@ -88,7 +88,7 @@ fn decode_mono_f32(path: &Path, max_duration_sec: Option<f64>) -> Result<(Vec<f3
     let track_id = track.id;
     let codec_params = track.codec_params.clone();
     let sample_rate = codec_params.sample_rate.unwrap_or(44100);
-    let channels = codec_params.channels.map(|c| c.count()).unwrap_or(2).max(1);
+    let channels = codec_params.channels.map_or(2, |c| c.count()).max(1);
 
     let mut decoder = symphonia::default::get_codecs()
         .make(&codec_params, &DecoderOptions::default())
@@ -185,9 +185,9 @@ fn compute_envelopes(mono: &[f32], bass: &[f32], hop: usize, win: usize) -> (Vec
         let n = (end - idx).max(1) as f64;
         let mut sum_f = 0.0f64;
         let mut sum_b = 0.0f64;
-        for i in idx..end {
-            let vf = mono[i] as f64;
-            let vb = bass[i] as f64;
+        for (&mf, &bf) in mono[idx..end].iter().zip(&bass[idx..end]) {
+            let vf = mf as f64;
+            let vb = bf as f64;
             sum_f += vf * vf;
             sum_b += vb * vb;
         }
@@ -232,12 +232,18 @@ fn estimate_bpm(novelty: &[f64], hop_sec: f64, bpm_min: f64, bpm_max: f64) -> (f
         return (120.0, 0.0);
     }
 
-    for lag in min_lag..=max_lag {
-        let mut acc = 0.0f64;
-        for i in 0..(centered.len() - lag) {
-            acc += centered[i] * centered[i + lag];
-        }
-        scores[lag] = acc / total_energy;
+    for (lag, slot) in scores
+        .iter_mut()
+        .enumerate()
+        .take(max_lag + 1)
+        .skip(min_lag)
+    {
+        let acc: f64 = centered[..(centered.len() - lag)]
+            .iter()
+            .zip(&centered[lag..])
+            .map(|(a, b)| a * b)
+            .sum();
+        *slot = acc / total_energy;
     }
 
     let mut best_lag = min_lag;

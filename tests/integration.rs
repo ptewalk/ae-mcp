@@ -19,7 +19,7 @@ async fn http_request(port: u16, raw: &str) -> String {
 }
 
 fn split_http_body(resp: &str) -> &str {
-    resp.split_once("\r\n\r\n").map(|(_, b)| b).unwrap_or("")
+    resp.split_once("\r\n\r\n").map_or("", |(_, b)| b)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
