@@ -1,7 +1,7 @@
 # ae-mcp
 
-[![CI](https://github.com/ptewalk/ae-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ptewalk/ae-mcp/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/ptewalk/ae-mcp)](https://github.com/ptewalk/ae-mcp/releases)
+[![CI](https://github.com/ptewalk/ae-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ptewalk/ae-mcp/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ptewalk/ae-mcp?display_name=tag&color=22c55e)](https://github.com/ptewalk/ae-mcp/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An open-source, single-binary **Rust** Model Context Protocol (MCP) server, native DSP audio analyzer, and live hybrid bridge for **Adobe After Effects** (2024–2027+, Windows & macOS).
