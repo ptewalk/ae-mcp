@@ -29,7 +29,7 @@ Built so anyone with Adobe After Effects and an AI assistant (Claude, Codex, Cur
 
 ### 1. Download Binary or Build from Source
 
-Download a prebuilt archive for Windows or macOS from [GitHub Releases](https://github.com/ptewalk/ae-mcp/releases), or build from source (Rust 1.80+):
+Download a prebuilt Windows (`x86_64`) archive from [GitHub Releases](https://github.com/ptewalk/ae-mcp/releases), or build from source on Windows/macOS (Rust 1.80+):
 
 ```bash
 git clone https://github.com/ptewalk/ae-mcp.git
