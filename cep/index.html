@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AE MCP Bridge</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <div class="brand">
+        <span id="statusDot" class="dot offline"></span>
+        <span class="title">AE MCP Bridge</span>
+      </div>
+      <span id="versionBadge" class="badge">AE</span>
+    </header>
+    <section class="card">
+      <div class="row">
+        <span class="label">State</span>
+        <span id="stateText" class="value">Connecting</span>
+      </div>
+      <div class="row">
+        <span class="label">Endpoint</span>
+        <input id="portInput" class="port-input" type="number" min="1024" max="65535" value="48721">
+      </div>
+      <div class="row">
+        <span class="label">Commands</span>
+        <span id="cmdCount" class="value">0</span>
+      </div>
+      <div class="row">
+        <span class="label">Last Latency</span>
+        <span id="latencyText" class="value">-</span>
+      </div>
+    </section>
+    <div class="actions">
+      <button id="reconnectBtn" class="btn primary">Reconnect</button>
+      <button id="clearLogBtn" class="btn">Clear</button>
+    </div>
+    <div id="logBox" class="log"></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

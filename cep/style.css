@@ -1,0 +1,154 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #141519;
+  color: #e4e7ee;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 10px;
+}
+
+.header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.brand {
+  align-items: center;
+  display: flex;
+  gap: 7px;
+}
+
+.title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.dot {
+  border-radius: 50%;
+  display: inline-block;
+  height: 8px;
+  width: 8px;
+}
+
+.dot.online {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+}
+
+.dot.busy {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+}
+
+.dot.offline {
+  background: #64748b;
+}
+
+.badge {
+  background: #23262f;
+  border: 1px solid #323746;
+  border-radius: 4px;
+  color: #a5b4fc;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+}
+
+.card {
+  background: #1c1e24;
+  border: 1px solid #2b2f3a;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.row {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.label {
+  color: #8f96a8;
+}
+
+.value {
+  color: #f1f5f9;
+  font-weight: 500;
+}
+
+.port-input {
+  background: #121418;
+  border: 1px solid #333847;
+  border-radius: 4px;
+  color: #e4e7ee;
+  font-family: monospace;
+  font-size: 11px;
+  padding: 2px 6px;
+  text-align: right;
+  width: 72px;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+.btn {
+  background: #252831;
+  border: 1px solid #353a49;
+  border-radius: 5px;
+  color: #d6dae6;
+  cursor: pointer;
+  flex: 1;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 8px;
+}
+
+.btn:hover {
+  background: #2f3340;
+}
+
+.btn.primary {
+  background: #3b82f6;
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+
+.btn.primary:hover {
+  background: #2563eb;
+}
+
+.log {
+  background: #101216;
+  border: 1px solid #262933;
+  border-radius: 5px;
+  color: #9aa2b6;
+  flex: 1;
+  font-family: Consolas, Menlo, monospace;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-y: auto;
+  padding: 6px;
+  user-select: text;
+}
