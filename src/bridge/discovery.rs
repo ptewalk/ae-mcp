@@ -88,7 +88,7 @@ pub fn discover_installations_sync() -> Vec<AeInstallation> {
             }
         }
     }
-    installs.sort_by(|a, b| b.year.cmp(&a.year));
+    installs.sort_by_key(|a| std::cmp::Reverse(a.year));
     installs.dedup_by(|a, b| a.executable == b.executable);
     installs
 }
