@@ -1,6 +1,6 @@
 [package]
 name = "ae-mcp"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "Open-source native Rust Model Context Protocol server and live bridge for Adobe After Effects"
 license = "MIT"

@@ -2,6 +2,11 @@
 
 All notable changes to `ae-mcp` are documented in this file.
 
+## [0.2.1] - 2026-12-23
+
+### Fixed
+- Prevented ExtendScript `Object is invalid` reference invalidation after consecutive `addProperty()` calls in `motion.apply_beat_shake`, `motion.apply_transition_whip`, `text.add_animator`, and `text.add_font_axis` by configuring each property/expression immediately before subsequent additions.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

@@ -1865,14 +1865,16 @@
     var anims = layer.property("ADBE Text Properties").property("ADBE Text Animators");
     var anim = anims.addProperty("ADBE Text Animator");
     if (a.name) anim.name = String(a.name);
+    var animName = anim.name;
     var sel = anim.property("ADBE Text Selectors").addProperty("ADBE Text Selector");
+    var selName = sel.name;
     var ap = anim.property("ADBE Text Animator Properties");
     if (isArr(a.properties)) {
       for (var i = 0; i < a.properties.length; i++) {
         ap.addProperty(String(a.properties[i]));
       }
     }
-    return { name: anim.name, selector: sel.name };
+    return { name: animName, selector: selName };
   };
 
   HANDLERS["mask.add"] = function (a) {
@@ -2142,24 +2144,6 @@
     var adj = comp.layers.addSolid([1, 1, 1], layerName, comp.width, comp.height, 1, comp.duration);
     adj.adjustmentLayer = true;
 
-    var parade = adj.property("ADBE Effect Parade");
-    var tile = parade.addProperty("ADBE Tile");
-    tile.name = "SafeEdges";
-    tile.property("Output Width").setValue(135);
-    tile.property("Output Height").setValue(135);
-    tile.property("Mirror Edges").setValue(1);
-
-    var geo = parade.addProperty("ADBE Geometry2");
-    geo.name = "BeatPunch";
-    var opt = parade.addProperty("ADBE Optics Compensation");
-    opt.name = "LensWarp";
-    opt.property("Reverse Lens Distortion").setValue(1);
-    var blur = parade.addProperty("CC Radial Fast Blur");
-    blur.name = "CutZoom";
-    blur.property("Center").setValue([comp.width / 2, comp.height / 2]);
-    var exp = parade.addProperty("ADBE Exposure2");
-    exp.name = "BeatExposure";
-
     var bArr = "[" + beats.join(",") + "]";
     var dArr = "[" + drops.join(",") + "]";
     var amp = Number(a.shakeAmp || 22);
@@ -2172,10 +2156,30 @@
     var preD = "var d=" + dArr + ";var db=10;for(var i=0;i<d.length;i++){if(time>=d[i])db=time-d[i];}";
     var preC = "var c=" + dArr + ";var mc=10;for(var i=0;i<c.length;i++){var dd=Math.abs(time-c[i]);if(dd<mc)mc=dd;}";
 
+    var parade = adj.property("ADBE Effect Parade");
+    var tile = parade.addProperty("ADBE Tile");
+    tile.name = "SafeEdges";
+    tile.property("Output Width").setValue(135);
+    tile.property("Output Height").setValue(135);
+    tile.property("Mirror Edges").setValue(1);
+
+    var geo = parade.addProperty("ADBE Geometry2");
+    geo.name = "BeatPunch";
     geo.property("Position").expression = preB + preD + "var a=" + (amp * 0.35) + "*Math.exp(-dk*18)+" + amp + "*Math.exp(-db*13);value+[noise(time*41)*a,noise(time*37+53)*a];";
     geo.property("Scale Height").expression = preB + preD + "value+" + (scaleBoost * 0.45) + "*Math.exp(-dk*18)+" + scaleBoost + "*Math.exp(-db*14);";
+
+    var opt = parade.addProperty("ADBE Optics Compensation");
+    opt.name = "LensWarp";
+    opt.property("Reverse Lens Distortion").setValue(1);
     opt.property("Field Of View (FOV)").expression = preC + fovPeak + "*Math.exp(-mc*mc*210);";
+
+    var blur = parade.addProperty("CC Radial Fast Blur");
+    blur.name = "CutZoom";
+    blur.property("Center").setValue([comp.width / 2, comp.height / 2]);
     blur.property("Amount").expression = preC + blurPeak + "*Math.exp(-mc*mc*230);";
+
+    var exp = parade.addProperty("ADBE Exposure2");
+    exp.name = "BeatExposure";
     exp.property("Exposure").expression = preD + expPeak + "*Math.exp(-db*16);";
 
     return { layer: adj.name, index: adj.index, beatsCount: beats.length, dropsCount: drops.length };
@@ -2370,7 +2374,7 @@
   }
 
   globalObj.__AEMCP__ = {
-    version: "0.2.0",
+    version: "0.2.1",
     handle: handleRequest,
     stringify: jsonStringify,
     parse: jsonParse,

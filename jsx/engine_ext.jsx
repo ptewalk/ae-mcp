@@ -857,9 +857,10 @@
     var anims = layer.property("ADBE Text Properties").property("ADBE Text Animators");
     var anim = anims.addProperty("ADBE Text Animator");
     anim.name = String(a.name || "Font Axis");
+    var animName = anim.name;
     var ap = anim.property("ADBE Text Animator Properties");
     var added = ap.addProperty(String(a.axisMatchName || "ADBE Text Tracking Amount"));
-    return { animator: anim.name, property: added.name };
+    return { animator: animName, property: added.name };
   });
 
   reg("text.paste_range", function (a) {
@@ -1013,6 +1014,9 @@
     var layerName = String(a.name || "FX_WHIP_CUTS");
     var adj = comp.layers.addSolid([1, 1, 1], layerName, comp.width, comp.height, 1, comp.duration);
     adj.adjustmentLayer = true;
+    var arr = "[" + cuts.join(",") + "]";
+    var sharpness = Number(a.sharpness || 220);
+    var pre = "var c=" + arr + ";var mc=10;for(var i=0;i<c.length;i++){var dd=Math.abs(time-c[i]);if(dd<mc)mc=dd;}";
     var parade = adj.property("ADBE Effect Parade");
     var tile = parade.addProperty("ADBE Tile");
     tile.property("Output Width").setValue(140);
@@ -1020,12 +1024,9 @@
     tile.property("Mirror Edges").setValue(1);
     var opt = parade.addProperty("ADBE Optics Compensation");
     opt.property("Reverse Lens Distortion").setValue(1);
+    opt.property("Field Of View (FOV)").expression = pre + Number(a.fovPeak || 48) + "*Math.exp(-mc*mc*" + sharpness + ");";
     var blur = parade.addProperty("CC Radial Fast Blur");
     blur.property("Center").setValue([comp.width / 2, comp.height / 2]);
-    var arr = "[" + cuts.join(",") + "]";
-    var sharpness = Number(a.sharpness || 220);
-    var pre = "var c=" + arr + ";var mc=10;for(var i=0;i<c.length;i++){var dd=Math.abs(time-c[i]);if(dd<mc)mc=dd;}";
-    opt.property("Field Of View (FOV)").expression = pre + Number(a.fovPeak || 48) + "*Math.exp(-mc*mc*" + sharpness + ");";
     blur.property("Amount").expression = pre + Number(a.blurPeak || 52) + "*Math.exp(-mc*mc*" + (sharpness + 20) + ");";
     return { layer: adj.name, index: adj.index, cutsCount: cuts.length };
   });
